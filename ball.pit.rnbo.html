@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ball Pit - RNBO</title>
+  <style>
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: #000000;
+      user-select: none;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 18px;
+    }
+    #ballCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      background: #ffffff;
+      touch-action: none;
+    }
+    .ui {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 10;
+      max-width: 250px;
+    }
+    .slider-container {
+      background: rgb(255, 255, 255);
+      padding: 12px 24px;
+      border-radius: 6px;
+      border: 1px solid rgb(0, 188, 41);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 280px;
+    }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .slider-container label {
+      color: rgb(0, 188, 41);
+      font-size: 16px;
+      white-space: nowrap;
+      min-width: 110px;
+    }
+    .slider-container input[type="range"] {
+      flex: 1;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      outline: none;
+      padding: 0 8px;
+      min-width: 160px;
+    }
+    .slider-container span {
+      color: rgb(0, 188, 41);
+      font-size: 20px;
+      min-width: 40px;
+      text-align: right;
+    }
+    /* Track */
+    .slider-container input[type="range"]::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 4px;
+      background: #ffffff;
+      border-radius: 2px;
+      border: 1px solid rgb(0, 188, 41);
+    }
+    
+    .slider-container input[type="range"]::-moz-range-track {
+      width: 100%;
+      height: 4px;
+      background: #ffffff;
+      border-radius: 2px;
+      border: 1px solid rgb(0, 188, 41);
+    }
+    
+    /* Thumb */
+    .slider-container input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      background: #ffffff;
+      border-radius: 50%;
+      border: 1px solid rgb(0, 188, 41);
+      cursor: pointer;
+      margin-top: -6px;
+    }
+    
+    .slider-container input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      background: #ffffff;
+      border: none;
+      border-radius: 50%;
+      border: 1px solid rgb(0, 188, 41);
+      cursor: pointer;
+    }
+    .popup-overlay {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(255, 255, 255, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    .popup {
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid rgb(0, 188, 41);
+      border-radius: 12px;
+      padding: 32px;
+      max-width: 500px;
+      color: #fff;
+      position: relative;
+    }
+    .popup h1 {
+      margin: 0 0 16px 0;
+      font-size: 28px;
+      color: rgb(0, 188, 41);
+    }
+    .popup p {
+      margin: 0 0 12px 0;
+      line-height: 1.6;
+      color: rgb(0, 188, 41);
+    }
+    .popup-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: rgba(255, 255, 255, 0);
+      border: 1px solid rgb(0, 188, 41);
+      color: rgb(0, 188, 41);
+      font-size: 24px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .popup-close:hover {
+      background: rgba(0, 0, 0, 0.186);
+    }
+    .hidden { display: none; }
+    .status {
+      position: fixed;
+      bottom: 12px;
+      left: 12px;
+      background: rgb(255, 255, 255);
+      padding: 8px 16px;
+      border-radius: 6px;
+      border: 1px solid rgb(0, 188, 41);
+      color: rgb(0, 188, 41);
+      font-size: 18px;
+      z-index: 10;
+    }
+    .restart-btn {
+      position: fixed;
+      bottom: 12px;
+      left: 12px;
+      background: rgb(255, 255, 255);
+      border: 1px solid rgb(0, 188, 41);
+      padding: 8px 16px;
+      border-radius: 6px;
+      color: rgb(0, 188, 41);
+      font-size: 18px;
+      cursor: pointer;
+      font-family: Arial, Helvetica, sans-serif;
+      z-index: 10;
+    }
+    .restart-btn:active {
+      transform: translateY(1px);
+    }
+    .status.with-restart {
+      left: auto;
+      right: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="popupOverlay" class="popup-overlay">
+    <div class="popup">
+      <button class="popup-close" id="closePopup">×</button>
+      <h1>PlayPatch: Ball Pit</h1>
+      <p><strong>Interactive Physics Simulation with Sound</strong></p>
+      <p style="margin-top: 24px;">• Balls fall and bounce with realistic physics</p>
+      <p>• Collisions trigger audio events in RNBO</p>
+      <p>• Use sliders to control ball count, size, and gravity</p>
+      <p style="margin-top: 24px; font-size: 16px;">Close to start!</p>
+    </div>
+  </div>
+
+  <div class="ui">
+    <div class="slider-container">
+      <div class="slider-row">
+        <label for="ballAmtSlider">Balls Amount:</label>
+        <input type="range" id="ballAmtSlider" min="0" max="50" value="1" step="1">
+        <span id="ballAmtValue">1</span>
+      </div>
+    </div>
+    
+    <div class="slider-container">
+      <div class="slider-row">
+        <label for="ballSizeSlider">Ball Size:</label>
+        <input type="range" id="ballSizeSlider" min="5" max="40" value="20" step="1">
+        <span id="ballSizeValue">20</span>
+      </div>
+    </div>
+    
+    <div class="slider-container">
+      <div class="slider-row">
+        <label for="gravAmtSlider">Gravity:</label>
+        <input type="range" id="gravAmtSlider" min="0" max="1" value="0" step="0.01">
+        <span id="gravAmtValue">0.00</span>
+      </div>
+    </div>
+  </div>
+
+  <button class="restart-btn" id="restartBtn">Restart</button>
+  <div class="status with-restart" id="statusText">Initializing...</div>
+
+  <canvas id="ballCanvas"></canvas>
+
+  <script id="rnbo-patch" type="application/json" src="https://freight.cargo.site/m/G2772916580869709136222843524278/patch.export.pb.json"></script> 
+  <script id="rnbo-deps" type="application/json" src="https://freight.cargo.site/m/V2772834002156742023970369787062/dependencies.bp.json"></script> 
+  <script src="https://cdn.cycling74.com/rnbo/latest/rnbo.min.js"></script>
+
+<script>
+// =====================================================
+// RNBO INITIALIZATION
+// =====================================================
+let audioContext = null;
+let device = null;
+
+function updateStatus(text) {
+  const statusEl = document.getElementById('statusText');
+  if (statusEl) {
+    statusEl.textContent = text;
+    console.log('Status:', text);
+  }
+}
+
+async function setupRNBO() {
+    updateStatus('Loading RNBO patch...');
+    
+    // Create audio context if it doesn't exist
+    if (!audioContext) {
+        audioContext = new AudioContext();
+    }
+    
+    // Resume if suspended (important for browser autoplay policy)
+    if (audioContext.state === 'suspended') {
+        await audioContext.resume();
+    }
+
+    try {
+        const patchResponse = await fetch("https://freight.cargo.site/m/G2772916580869709136222843524278/patch.export.pb.json");
+        const patcher = await patchResponse.json();
+        
+        console.log("Loaded patcher JSON:", patcher);
+        console.log("Number of output channels:", patcher.desc?.numOutputChannels);
+
+        updateStatus('Creating RNBO device...');
+
+        device = await RNBO.createDevice({
+            context: audioContext,
+            patcher
+        });
+
+        console.log("RNBO device created");
+        console.log("Device node:", device.node);
+        console.log("AudioContext state:", audioContext.state);
+        console.log("AudioContext sampleRate:", audioContext.sampleRate);
+
+        // Connect device directly to destination
+        device.node.connect(audioContext.destination);
+
+        console.log("Device connected to destination");
+        
+        updateStatus('Ready');
+        
+    } catch (error) {
+        console.error("Error setting up RNBO:", error);
+        updateStatus('Error loading RNBO: ' + error.message);
+    }
+}
+
+// Send collision event to RNBO with throttling
+let lastCollisionTime = 0;
+const COLLISION_THROTTLE_MS = 50; // Minimum time between collision sounds (50ms)
+const MIN_IMPACT_VELOCITY = 2.0; // Minimum velocity to register as a real collision
+
+function sendCollisionToRNBO(impactVelocity = 1) {
+    const now = Date.now();
+    
+    // Only send collision if enough time has passed AND velocity is significant
+    if (device && (now - lastCollisionTime > COLLISION_THROTTLE_MS) && Math.abs(impactVelocity) > MIN_IMPACT_VELOCITY) {
+        const collisionEvent = new RNBO.MessageEvent(RNBO.TimeNow, "collision", [1]);
+        device.scheduleEvent(collisionEvent);
+        lastCollisionTime = now;
+        console.log(`Collision event sent - velocity: ${impactVelocity.toFixed(2)}`);
+    }
+}
+
+// Send parameter updates to RNBO
+function sendBallAmtToRNBO(amt) {
+    if (device) {
+        const event = new RNBO.MessageEvent(RNBO.TimeNow, "ballAmt", [amt]);
+        device.scheduleEvent(event);
+        console.log(`ballAmt: ${amt}`);
+    }
+}
+
+function sendBallSizeToRNBO(size) {
+    if (device) {
+        const event = new RNBO.MessageEvent(RNBO.TimeNow, "ballSize", [size]);
+        device.scheduleEvent(event);
+        console.log(`ballSize: ${size}`);
+    }
+}
+
+function sendGravAmtToRNBO(grav) {
+    if (device) {
+        const event = new RNBO.MessageEvent(RNBO.TimeNow, "gravAmt", [grav]);
+        device.scheduleEvent(event);
+        console.log(`gravAmt: ${grav}`);
+    }
+}
+
+// =====================================================
+// GRAVITY BALLS SIMULATION
+// =====================================================
+(() => {
+  const canvas = document.getElementById('ballCanvas');
+  const ctx = canvas.getContext('2d');
+  
+  const ballAmtSlider = document.getElementById('ballAmtSlider');
+  const ballAmtValue = document.getElementById('ballAmtValue');
+  const ballSizeSlider = document.getElementById('ballSizeSlider');
+  const ballSizeValue = document.getElementById('ballSizeValue');
+  const gravAmtSlider = document.getElementById('gravAmtSlider');
+  const gravAmtValue = document.getElementById('gravAmtValue');
+
+  let ballAmt = 1;
+  let ballSize = 20;
+  let gravAmt = 0;
+  let balls = [];
+  let animationId = null;
+
+  class Ball {
+    constructor(x, y, radius) {
+      this.x = x;
+      this.y = y;
+      this.vx = (Math.random() - 0.5) * 4;
+      this.vy = (Math.random() - 0.5) * 4;
+      this.radius = radius;
+      this.color = 'rgb(0, 188, 41)';
+      this.restitution = 0.8; // Bounciness
+    }
+
+    update(gravity) {
+      // Apply gravity
+      this.vy += gravity;
+      
+      // Update position
+      this.x += this.vx;
+      this.y += this.vy;
+      
+      // Wall collisions with velocity check
+      // Bottom
+      if (this.y + this.radius > canvas.height) {
+        this.y = canvas.height - this.radius;
+        const impactVelocity = Math.abs(this.vy);
+        this.vy *= -this.restitution;
+        sendCollisionToRNBO(impactVelocity);
+      }
+      
+      // Top
+      if (this.y - this.radius < 0) {
+        this.y = this.radius;
+        const impactVelocity = Math.abs(this.vy);
+        this.vy *= -this.restitution;
+        sendCollisionToRNBO(impactVelocity);
+      }
+      
+      // Right
+      if (this.x + this.radius > canvas.width) {
+        this.x = canvas.width - this.radius;
+        const impactVelocity = Math.abs(this.vx);
+        this.vx *= -this.restitution;
+        sendCollisionToRNBO(impactVelocity);
+      }
+      
+      // Left
+      if (this.x - this.radius < 0) {
+        this.x = this.radius;
+        const impactVelocity = Math.abs(this.vx);
+        this.vx *= -this.restitution;
+        sendCollisionToRNBO(impactVelocity);
+      }
+    }
+
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+      ctx.fillStyle = this.color;
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
+
+  function checkBallCollision(ball1, ball2) {
+    const dx = ball2.x - ball1.x;
+    const dy = ball2.y - ball1.y;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+    
+    if (distance < ball1.radius + ball2.radius) {
+      // Calculate relative velocity for impact detection
+      const relativeVx = ball2.vx - ball1.vx;
+      const relativeVy = ball2.vy - ball1.vy;
+      const relativeVelocity = Math.sqrt(relativeVx * relativeVx + relativeVy * relativeVy);
+      
+      // Collision detected - send with velocity
+      sendCollisionToRNBO(relativeVelocity);
+      
+      // Calculate collision response
+      const angle = Math.atan2(dy, dx);
+      const sin = Math.sin(angle);
+      const cos = Math.cos(angle);
+      
+      // Rotate velocities
+      const vx1 = ball1.vx * cos + ball1.vy * sin;
+      const vy1 = ball1.vy * cos - ball1.vx * sin;
+      const vx2 = ball2.vx * cos + ball2.vy * sin;
+      const vy2 = ball2.vy * cos - ball2.vx * sin;
+      
+      // Swap velocities (elastic collision)
+      const tempVx = vx1;
+      ball1.vx = vx2 * cos - vy1 * sin;
+      ball1.vy = vy1 * cos + vx2 * sin;
+      ball2.vx = tempVx * cos - vy2 * sin;
+      ball2.vy = vy2 * cos + tempVx * sin;
+      
+      // Separate balls to prevent overlap
+      const overlap = ball1.radius + ball2.radius - distance;
+      const separateX = (overlap / 2) * cos;
+      const separateY = (overlap / 2) * sin;
+      
+      ball1.x -= separateX;
+      ball1.y -= separateY;
+      ball2.x += separateX;
+      ball2.y += separateY;
+    }
+  }
+
+  function initBalls() {
+    balls = [];
+    for (let i = 0; i < ballAmt; i++) {
+      const x = Math.random() * (canvas.width - ballSize * 2) + ballSize;
+      const y = Math.random() * (canvas.height - ballSize * 2) + ballSize;
+      balls.push(new Ball(x, y, ballSize));
+    }
+  }
+
+  function updateBallSizes() {
+    balls.forEach(ball => {
+      ball.radius = ballSize;
+    });
+  }
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  
+  window.addEventListener('resize', resize);
+
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // Update and draw all balls
+    balls.forEach(ball => {
+      ball.update(gravAmt);
+      ball.draw();
+    });
+    
+    // Check ball-to-ball collisions
+    for (let i = 0; i < balls.length; i++) {
+      for (let j = i + 1; j < balls.length; j++) {
+        checkBallCollision(balls[i], balls[j]);
+      }
+    }
+    
+    animationId = requestAnimationFrame(animate);
+  }
+
+  // Slider event listeners
+  ballAmtSlider.addEventListener('input', (e) => {
+    const newBallAmt = parseInt(e.target.value);
+    ballAmtValue.textContent = newBallAmt;
+    sendBallAmtToRNBO(newBallAmt);
+    
+    // Add or remove balls incrementally
+    if (newBallAmt > ballAmt) {
+      // Add new balls
+      const ballsToAdd = newBallAmt - ballAmt;
+      for (let i = 0; i < ballsToAdd; i++) {
+        const x = Math.random() * (canvas.width - ballSize * 2) + ballSize;
+        const y = Math.random() * (canvas.height - ballSize * 2) + ballSize;
+        balls.push(new Ball(x, y, ballSize));
+      }
+    } else if (newBallAmt < ballAmt) {
+      // Remove balls from the end
+      const ballsToRemove = ballAmt - newBallAmt;
+      balls.splice(-ballsToRemove);
+    }
+    
+    ballAmt = newBallAmt;
+  });
+
+  ballSizeSlider.addEventListener('input', (e) => {
+    ballSize = parseInt(e.target.value);
+    ballSizeValue.textContent = ballSize;
+    sendBallSizeToRNBO(ballSize);
+    updateBallSizes();
+  });
+
+  gravAmtSlider.addEventListener('input', (e) => {
+    gravAmt = parseFloat(e.target.value);
+    gravAmtValue.textContent = gravAmt.toFixed(2);
+    sendGravAmtToRNBO(gravAmt);
+  });
+
+  // Restart button handler
+  document.getElementById('restartBtn').addEventListener('click', () => {
+    balls = [];
+    ballAmt = 0;
+    ballAmtSlider.value = 0;
+    ballAmtValue.textContent = 0;
+    sendBallAmtToRNBO(0);
+    console.log("Restarted - all balls cleared");
+  });
+
+  // Popup close handler
+  document.getElementById('closePopup').addEventListener('click', async () => {
+    document.getElementById('popupOverlay').classList.add('hidden');
+    
+    if (!device) {
+      console.log("Initializing RNBO on user interaction...");
+      await setupRNBO();
+      
+      await new Promise(resolve => setTimeout(resolve, 200));
+      
+      // Send initial parameter values
+      sendBallAmtToRNBO(ballAmt);
+      sendBallSizeToRNBO(ballSize);
+      sendGravAmtToRNBO(parseFloat(gravAmtSlider.value));
+      
+      console.log("RNBO primed and ready!");
+    }
+    
+    // Start animation
+    if (!animationId) {
+      animate();
+    }
+  });
+
+  function init() {
+    resize();
+    initBalls();
+  }
+  
+  init();
+})();
+</script>
+
+</body>
+</html>
